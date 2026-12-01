@@ -18,6 +18,7 @@ const notificationRoutes = require("./routes/notificationRoutes");
 
 const app = express();
 
+app.set("trust proxy", 1);
 // ==========================================
 // SECURITY HTTP HEADERS
 // ==========================================
