@@ -85,7 +85,20 @@ const PublicSharePage = () => {
         setPreviewUrl(url);
       } catch (err) {
         if (!cancelled) {
+          let message = null;
+
+          if (err.response?.data instanceof Blob) {
+            try {
+              const body = await err.response.data.text();
+              const parsed = JSON.parse(body);
+              message = parsed.message;
+            } catch (_) {
+              // Keep the generic preview message if the response is not JSON.
+            }
+          }
+
           setPreviewError(
+            message ||
             err.response?.data?.message ||
               "Unable to load document preview. The original file may be unavailable.",
           );

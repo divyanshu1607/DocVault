@@ -1,7 +1,22 @@
 import axios from "axios";
 
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+const apiUrl = configuredApiUrl
+  ? new URL(configuredApiUrl, window.location.origin).pathname.replace(/\/$/, "") ||
+    "/api"
+  : "/api";
+
+const normalizedApiUrl =
+  apiUrl === "/" || apiUrl === ""
+    ? "/api"
+    : /\/api(?:\/|$)/.test(apiUrl)
+      ? apiUrl
+      : `${apiUrl}/api`;
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "/api",
+  baseURL: configuredApiUrl?.startsWith("http")
+    ? `${configuredApiUrl.replace(/\/$/, "")}${/\/api(?:\/|$)/.test(configuredApiUrl) ? "" : "/api"}`
+    : normalizedApiUrl,
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",

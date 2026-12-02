@@ -3,24 +3,31 @@
   const uploadsDir = require("../config/storage");
 
   // Resolve files safely inside the configured storage directory.
-  const resolveStoredFilePath = (fileName) => {
-    if (!fileName || typeof fileName !== "string") return null;
-
-    const safeFileName = path.basename(path.win32.basename(fileName));
-
-    if (!safeFileName || safeFileName === "." || safeFileName === "..") {
-      return null;
-    }
-
+  const resolveStoredFilePath = (fileName, filePath) => {
     const storageRoot = path.resolve(uploadsDir);
-    const resolvedPath = path.resolve(storageRoot, safeFileName);
-    const relativePath = path.relative(storageRoot, resolvedPath);
+    const candidates = [fileName, filePath];
 
-    if (relativePath.startsWith("..") || path.isAbsolute(relativePath)) {
-      return null;
+    for (const candidate of candidates) {
+      if (!candidate || typeof candidate !== "string") continue;
+
+      const safeFileName = path.basename(path.win32.basename(candidate));
+      if (!safeFileName || safeFileName === "." || safeFileName === "..") {
+        continue;
+      }
+
+      const resolvedPath = path.resolve(storageRoot, safeFileName);
+      const relativePath = path.relative(storageRoot, resolvedPath);
+
+      if (
+        !relativePath.startsWith("..") &&
+        !path.isAbsolute(relativePath) &&
+        fs.existsSync(resolvedPath)
+      ) {
+        return resolvedPath;
+      }
     }
 
-    return resolvedPath;
+    return null;
   };
 
   const Document = require("../models/Document");
@@ -311,7 +318,7 @@
         });
       }
 
-      const safePath = resolveStoredFilePath(document.fileName);
+      const safePath = resolveStoredFilePath(document.fileName, document.filePath);
 
       if (!safePath) {
         return res.status(403).json({
@@ -409,7 +416,7 @@
         });
       }
 
-      const safePath = resolveStoredFilePath(document.fileName);
+      const safePath = resolveStoredFilePath(document.fileName, document.filePath);
 
       if (!safePath) {
         return res.status(403).json({
@@ -665,7 +672,7 @@
         });
       }
 
-      const safePath = resolveStoredFilePath(document.fileName);
+      const safePath = resolveStoredFilePath(document.fileName, document.filePath);
 
       if (safePath && fs.existsSync(safePath)) {
         try {
